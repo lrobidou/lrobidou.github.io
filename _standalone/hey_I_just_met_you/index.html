@@ -662,7 +662,7 @@
     }
 
     /* steps */
-    const CAP = ['Take a drop of water from the ocean.', 'It is full of cells from many different species! Let\u2019s zoom in on three of them.', 'Each cell carries DNA packed into chromosomes. Let\u2019s mix the cells and look at the chromosomes.', 'To read them, we first copy every chromosome.', 'Then we break every copy at random places.', 'A sequencer can then read each piece.', 'Now, how can we determine the cells conatined a specific DNA sequence?'];
+    const CAP = ['Take a drop of water from the ocean.', 'It is full of cells from many different species! Let\u2019s zoom in on a few of them.', 'Each cell carries some DNA, packed into chromosomes. Let\u2019s look at them.', 'To read them, we first copy every chromosome.', 'Then, we break every copy at random places.', 'A sequencer can then read each piece.', 'Now, how can we determine if a cell contained a specific DNA sequence?'];
     const sc = $('sc'), cap = $('cap'), dots = $('dots');
     const layers = [['L0', 0, 1], ['L1', 1, 2], ['LX', 1, 99]].map(([id, s, e]) => ({ el: $(id), s, e }));
     dots.innerHTML = CAP.map(() => '<i></i>').join('');
@@ -698,7 +698,7 @@
       mks.innerHTML = qk.map((k, i) => `<div class="mk ${found[i] ? 'ok' : 'no'}" style="left:${i * CW}px">${found[i] ? '\u2713' : '\u2717'}</div>`).join('');
       const marks = [...mks.children];
       const rel = e => { let x = 0, y = 0; while (e && e !== kb) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent } return { x, y } };
-      const CAP = ['Here is a read.', 'Slide a window of k = 5 letters along it. Every stop gives a k-mer.', 'To store them in very little space, we use a Bloom filter. All its cells start at 0.', 'Insert the k-mers one by one. Each one switches two cells to 1.', 'Now we have a tiny index. Let\u2019s query it with another sequence.', 'For each k-mer, check its two cells. Both at 1: found. Otherwise: not found.', 'But none of these k-mers was ever inserted. Every \u201cfound\u201d is a false positive!'];
+      const CAP = ['Let\u2019s take a read.', 'Consider all the words of fixed size k (here, k = 5). We name them k-mers.', 'To store k-mers with very little space, we use a Bloom filter. All its cells start at 0.', 'We then insert the k-mers, one by one. Each one switches (up to) two cells to 1.', 'Now we have a tiny index! Let\u2019s query it with another sequence.', 'For each k-mer, check its two cells. Both at 1: found. Otherwise: not found.', 'But none of these k-mers was ever inserted, so \u201cfound\u201d k-mers are false positives!'];
       dots2.innerHTML = CAP.map(() => '<i></i>').join('');
       let timers = []; const at = (f, t) => timers.push(setTimeout(f, t));
       const clear = () => { timers.forEach(clearTimeout); timers = []; ln.innerHTML = ''; rows.forEach(c => c.classList.remove('on')); cells.forEach(c => c.classList.remove('chk0', 'chk1')) };
