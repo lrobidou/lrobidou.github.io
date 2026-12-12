@@ -11,3 +11,6 @@ main:
     
   - title: "CV"
     url: /cv/
+
+  - title: "What I do (5 min)"
+    url: /talk/
