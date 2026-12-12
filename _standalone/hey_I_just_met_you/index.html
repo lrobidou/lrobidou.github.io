@@ -1,291 +1,765 @@
 <!doctype html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Putting genomes back together</title>
-<link rel="stylesheet" href="vendor/reveal.css">
-<style>
-:root{--bg:#0F1A24;--ink:#EDEFF2;--mute:#8FA0B0;--line:#243545;
-  --A:#F2B134;--C:#4FB3D9;--G:#6FCF97;--T:#EB6F6F;
-  --mono:ui-monospace,Menlo,Consolas,"Courier New",monospace;--serif:Georgia,"Times New Roman",serif}
-html,body,.reveal-viewport{background:var(--bg)}
-.reveal{color:var(--ink);font-family:-apple-system,"Segoe UI",Roboto,sans-serif;font-size:19px;-webkit-tap-highlight-color:transparent}
-.reveal .slides section{text-align:left}
-.col{height:700px;box-sizing:border-box;padding:0 20px;display:flex;flex-direction:column;justify-content:center;gap:10px}
-#top{min-height:150px;display:flex;align-items:flex-end}
-.reveal h2{font-family:var(--serif);font-weight:400;font-size:28px;line-height:1.15;text-transform:none;margin:0;color:var(--ink);letter-spacing:-.01em}
-.reveal h2.title{font-weight:700;font-size:30px}
-#cap.in{animation:fade .6s both}
-@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-#sc{width:100%;height:auto;display:block;overflow:visible}
-#dots,.dotsrow{display:flex;gap:8px;justify-content:center;align-items:center;height:20px}
-.dotsrow i,#dots i{width:7px;height:7px;border-radius:50%;background:var(--line);transition:background .3s,transform .3s}
-.dotsrow i.on,#dots i.on{background:var(--ink);transform:scale(1.3)}
+  <meta charset="utf-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Putting genomes back together</title>
+  <link rel="stylesheet" href="vendor/reveal.css">
+  <style>
+    :root {
+      --bg: #0F1A24;
+      --ink: #EDEFF2;
+      --mute: #8FA0B0;
+      --line: #243545;
+      --A: #F2B134;
+      --C: #4FB3D9;
+      --G: #6FCF97;
+      --T: #EB6F6F;
+      --mono: ui-monospace, Menlo, Consolas, "Courier New", monospace;
+      --serif: Georgia, "Times New Roman", serif
+    }
 
-/* zoom layers: a layer is drawn so that its center matches the next layer shrunk */
-.layer{transform-origin:180px 215px;transform-box:view-box;transition:transform 1.4s cubic-bezier(.65,0,.25,1),opacity .5s}
-#L0,#L1,#LX{--z:12.43}
-.layer.before{transform:scale(calc(1/var(--z)));opacity:0}
-.layer.now{transform:none;opacity:1}
-#L0.after{transform:scale(var(--z));opacity:0;transition:transform 1.4s cubic-bezier(.65,0,.25,1),opacity .7s .6s}
-#L1.after{transform:none;opacity:0;transition:opacity .9s .2s}
+    html,
+    body,
+    .reveal-viewport {
+      background: var(--bg)
+    }
 
-/* the six chromosomes: lie down (f), then go up to their row (m) */
-.m,.f{transform-origin:0 0}
-.m{transform:translate(var(--x0),var(--y0));transition:transform 1.1s cubic-bezier(.6,0,.3,1) calc(.35s + var(--k)*.08s)}
-.f{transform:rotate(var(--a0)) scale(var(--s0)) rotate(0deg);transition:transform .9s cubic-bezier(.6,0,.3,1) calc(var(--k)*.08s)}
-.ge2 .m{transform:translate(var(--x1),var(--y1))}
-.ge2 .f{transform:rotate(0deg) scale(.48,.22) rotate(90deg)}
-.ge4 .m{opacity:0}
+    .reveal {
+      color: var(--ink);
+      font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 19px;
+      -webkit-tap-highlight-color: transparent
+    }
 
-/* copies, pieces, reads */
-#L4 .c{opacity:0;transform:translateY(var(--cy));transition:transform 1s cubic-bezier(.3,0,.2,1) calc(var(--d)*120ms),opacity .4s calc(var(--d)*120ms)}
-.ge3 #L4 .c{opacity:1;transform:none}
-.ge4 .whole{opacity:0}
-.seg{opacity:0;transform-box:view-box;transition:transform .9s cubic-bezier(.3,0,.2,1)}
-.ge4 .seg{opacity:1;transform:translate(var(--jx),var(--jy)) rotate(var(--jr))}
-.xp,.rd{transition:opacity .7s}
-.rd{opacity:0;font:700 13px var(--mono);text-anchor:middle;dominant-baseline:central}
-.ge5 .xp{opacity:0}.ge5 .rd{opacity:1}
-.rd .A{fill:var(--A)}.rd .C{fill:var(--C)}.rd .G{fill:var(--G)}.rd .T{fill:var(--T)}
+    .reveal .slides section {
+      text-align: left
+    }
 
-/* slide 2: k-mers and Bloom filter */
-.A{color:var(--A)}.C{color:var(--C)}.G{color:var(--G)}.T{color:var(--T)}
-@keyframes drop{from{opacity:0;transform:translateY(-40px)}to{opacity:1;transform:none}}
-#top2{min-height:130px;display:flex;align-items:flex-end}
-.reveal h2#cap2{font-size:26px}
-#kb{position:relative;width:360px;height:470px;margin:0 auto;font-family:var(--mono)}
-.seq{display:flex;position:absolute;left:0}
-.seq span,.kr span{width:24px;height:30px;text-align:center;font:700 22px/30px var(--mono)}
-#rd{top:0;transition:opacity .5s}
-#rd span,#qd span{opacity:0}
-.present #rd span,#qd.show span{animation:drop .5s cubic-bezier(.2,.8,.3,1) both}
-.win{position:absolute;left:-2px;width:124px;height:36px;box-sizing:border-box;border:2px solid var(--ink);border-radius:8px;opacity:0;transition:left .35s ease,opacity .3s}
-.win.on{opacity:1}
-#win{top:-3px}#qwin{top:425px}
-.kr{position:absolute;display:flex;height:26px;border-radius:6px;opacity:0;transform:scale(.85);transition:opacity .3s,transform .3s,background .2s}
-.kr span{height:26px;font-size:22px;line-height:26px}
-.kr.show{opacity:1;transform:none}.kr.on{background:#ffffff26}
-#bf{position:absolute;left:0;top:322px;width:360px;opacity:0;transition:opacity .6s,top 1s cubic-bezier(.6,0,.3,1)}
-#bf.show{opacity:1}
-#bfl{font:600 15px var(--mono);color:var(--mute);margin:0 0 8px 4px}
-#bits{display:grid;grid-template-columns:repeat(16,20px);gap:8px 2px;margin-left:2px}
-.cell{height:30px;text-align:center;font:700 14px/27px var(--mono);border-radius:5px;background:#ffffff0d;border:1.5px solid var(--line);color:var(--mute);transition:background .3s,color .3s,transform .3s,border-color .3s,box-shadow .2s}
-.cell.one{background:var(--C);color:var(--bg);border-color:var(--C);transform:scale(1.12)}
-.cell.chk1{box-shadow:0 0 0 3px var(--G)}.cell.chk0{box-shadow:0 0 0 3px var(--T)}
-#qd{top:428px;opacity:0}#qd.show{opacity:1}
-.mk{position:absolute;top:390px;width:24px;height:30px;text-align:center;font:700 20px/30px var(--mono);opacity:0;transform:scale(.4);transition:opacity .25s,transform .25s}
-.mk.show{opacity:1;transform:none}
-.mk.ok{color:var(--G)}.mk.no{color:var(--T)}
-.mk.ok.pulse::after{content:'';position:absolute;left:1px;top:3px;width:22px;height:22px;border:2px solid var(--G);border-radius:50%;animation:ring 1.2s ease-out infinite}
-@keyframes ring{from{transform:scale(.8);opacity:1}to{transform:scale(1.7);opacity:0}}
-#kb.up #bf{top:14px}
-#kb.up #rd,#kb.up .kr,#kb.up #win{opacity:0}
-#ln{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
-.lnk{stroke:var(--ink);stroke-width:1.5;fill:none;stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw .3s ease-out forwards,gone .4s .45s forwards}
-@keyframes draw{to{stroke-dashoffset:0}}
-@keyframes gone{to{opacity:0}}
-@media (prefers-reduced-motion:reduce){.layer,.m,.f,#L4 .c,.seg,.xp,.rd{transition:none!important}}
-</style>
+    .col {
+      height: 700px;
+      box-sizing: border-box;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px
+    }
+
+    #top {
+      min-height: 150px;
+      display: flex;
+      align-items: flex-end
+    }
+
+    .reveal h2 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: 28px;
+      line-height: 1.15;
+      text-transform: none;
+      margin: 0;
+      color: var(--ink);
+      letter-spacing: -.01em
+    }
+
+    .reveal h2.title {
+      font-weight: 700;
+      font-size: 30px
+    }
+
+    #cap.in {
+      animation: fade .6s both
+    }
+
+    @keyframes fade {
+      from {
+        opacity: 0;
+        transform: translateY(8px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    #sc {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible
+    }
+
+    #dots,
+    .dotsrow {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      align-items: center;
+      height: 20px
+    }
+
+    .dotsrow i,
+    #dots i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--line);
+      transition: background .3s, transform .3s
+    }
+
+    .dotsrow i.on,
+    #dots i.on {
+      background: var(--ink);
+      transform: scale(1.3)
+    }
+
+    /* zoom layers: a layer is drawn so that its center matches the next layer shrunk */
+    .layer {
+      transform-origin: 180px 215px;
+      transform-box: view-box;
+      transition: transform 1.4s cubic-bezier(.65, 0, .25, 1), opacity .5s
+    }
+
+    #L0,
+    #L1,
+    #LX {
+      --z: 12.43
+    }
+
+    .layer.before {
+      transform: scale(calc(1/var(--z)));
+      opacity: 0
+    }
+
+    .layer.now {
+      transform: none;
+      opacity: 1
+    }
+
+    #L0.after {
+      transform: scale(var(--z));
+      opacity: 0;
+      transition: transform 1.4s cubic-bezier(.65, 0, .25, 1), opacity .7s .6s
+    }
+
+    #L1.after {
+      transform: none;
+      opacity: 0;
+      transition: opacity .9s .2s
+    }
+
+    /* the six chromosomes: lie down (f), then go up to their row (m) */
+    .m,
+    .f {
+      transform-origin: 0 0
+    }
+
+    .m {
+      transform: translate(var(--x0), var(--y0));
+      transition: transform 1.1s cubic-bezier(.6, 0, .3, 1) calc(.35s + var(--k)*.08s)
+    }
+
+    .f {
+      transform: rotate(var(--a0)) scale(var(--s0)) rotate(0deg);
+      transition: transform .9s cubic-bezier(.6, 0, .3, 1) calc(var(--k)*.08s)
+    }
+
+    .ge2 .m {
+      transform: translate(var(--x1), var(--y1))
+    }
+
+    .ge2 .f {
+      transform: rotate(0deg) scale(.48, .22) rotate(90deg)
+    }
+
+    .ge4 .m {
+      opacity: 0
+    }
+
+    /* copies, pieces, reads */
+    #L4 .c {
+      opacity: 0;
+      transform: translateY(var(--cy));
+      transition: transform 1s cubic-bezier(.3, 0, .2, 1) calc(var(--d)*120ms), opacity .4s calc(var(--d)*120ms)
+    }
+
+    .ge3 #L4 .c {
+      opacity: 1;
+      transform: none
+    }
+
+    .ge4 .whole {
+      opacity: 0
+    }
+
+    .seg {
+      opacity: 0;
+      transform-box: view-box;
+      transition: transform .9s cubic-bezier(.3, 0, .2, 1)
+    }
+
+    .ge4 .seg {
+      opacity: 1;
+      transform: translate(var(--jx), var(--jy)) rotate(var(--jr))
+    }
+
+    .xp,
+    .rd {
+      transition: opacity .7s
+    }
+
+    .rd {
+      opacity: 0;
+      font: 700 13px var(--mono);
+      text-anchor: middle;
+      dominant-baseline: central
+    }
+
+    .ge5 .xp {
+      opacity: 0
+    }
+
+    .ge5 .rd {
+      opacity: 1
+    }
+
+    .rd .A {
+      fill: var(--A)
+    }
+
+    .rd .C {
+      fill: var(--C)
+    }
+
+    .rd .G {
+      fill: var(--G)
+    }
+
+    .rd .T {
+      fill: var(--T)
+    }
+
+    /* slide 2: k-mers and Bloom filter */
+    .A {
+      color: var(--A)
+    }
+
+    .C {
+      color: var(--C)
+    }
+
+    .G {
+      color: var(--G)
+    }
+
+    .T {
+      color: var(--T)
+    }
+
+    @keyframes drop {
+      from {
+        opacity: 0;
+        transform: translateY(-40px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    #top2 {
+      min-height: 130px;
+      display: flex;
+      align-items: flex-end
+    }
+
+    .reveal h2#cap2 {
+      font-size: 26px
+    }
+
+    #kb {
+      position: relative;
+      width: 360px;
+      height: 470px;
+      margin: 0 auto;
+      font-family: var(--mono)
+    }
+
+    .seq {
+      display: flex;
+      position: absolute;
+      left: 0
+    }
+
+    .seq span,
+    .kr span {
+      width: 24px;
+      height: 30px;
+      text-align: center;
+      font: 700 22px/30px var(--mono)
+    }
+
+    #rd {
+      top: 0;
+      transition: opacity .5s
+    }
+
+    #rd span,
+    #qd span {
+      opacity: 0
+    }
+
+    .present #rd span,
+    #qd.show span {
+      animation: drop .5s cubic-bezier(.2, .8, .3, 1) both
+    }
+
+    .win {
+      position: absolute;
+      left: -2px;
+      width: 124px;
+      height: 36px;
+      box-sizing: border-box;
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      opacity: 0;
+      transition: left .35s ease, opacity .3s
+    }
+
+    .win.on {
+      opacity: 1
+    }
+
+    #win {
+      top: -3px
+    }
+
+    #qwin {
+      top: 425px
+    }
+
+    .kr {
+      position: absolute;
+      display: flex;
+      height: 26px;
+      border-radius: 6px;
+      opacity: 0;
+      transform: scale(.85);
+      transition: opacity .3s, transform .3s, background .2s
+    }
+
+    .kr span {
+      height: 26px;
+      font-size: 22px;
+      line-height: 26px
+    }
+
+    .kr.show {
+      opacity: 1;
+      transform: none
+    }
+
+    .kr.on {
+      background: #ffffff26
+    }
+
+    #bf {
+      position: absolute;
+      left: 0;
+      top: 322px;
+      width: 360px;
+      opacity: 0;
+      transition: opacity .6s, top 1s cubic-bezier(.6, 0, .3, 1)
+    }
+
+    #bf.show {
+      opacity: 1
+    }
+
+    #bfl {
+      font: 600 15px var(--mono);
+      color: var(--mute);
+      margin: 0 0 8px 4px
+    }
+
+    #bits {
+      display: grid;
+      grid-template-columns: repeat(16, 20px);
+      gap: 8px 2px;
+      margin-left: 2px
+    }
+
+    .cell {
+      height: 30px;
+      text-align: center;
+      font: 700 14px/27px var(--mono);
+      border-radius: 5px;
+      background: #ffffff0d;
+      border: 1.5px solid var(--line);
+      color: var(--mute);
+      transition: background .3s, color .3s, transform .3s, border-color .3s, box-shadow .2s
+    }
+
+    .cell.one {
+      background: var(--C);
+      color: var(--bg);
+      border-color: var(--C);
+      transform: scale(1.12)
+    }
+
+    .cell.chk1 {
+      box-shadow: 0 0 0 3px var(--G)
+    }
+
+    .cell.chk0 {
+      box-shadow: 0 0 0 3px var(--T)
+    }
+
+    #qd {
+      top: 428px;
+      opacity: 0
+    }
+
+    #qd.show {
+      opacity: 1
+    }
+
+    .mk {
+      position: absolute;
+      top: 390px;
+      width: 24px;
+      height: 30px;
+      text-align: center;
+      font: 700 20px/30px var(--mono);
+      opacity: 0;
+      transform: scale(.4);
+      transition: opacity .25s, transform .25s
+    }
+
+    .mk.show {
+      opacity: 1;
+      transform: none
+    }
+
+    .mk.ok {
+      color: var(--G)
+    }
+
+    .mk.no {
+      color: var(--T)
+    }
+
+    .mk.ok.pulse::after {
+      content: '';
+      position: absolute;
+      left: 1px;
+      top: 3px;
+      width: 22px;
+      height: 22px;
+      border: 2px solid var(--G);
+      border-radius: 50%;
+      animation: ring 1.2s ease-out infinite
+    }
+
+    @keyframes ring {
+      from {
+        transform: scale(.8);
+        opacity: 1
+      }
+
+      to {
+        transform: scale(1.7);
+        opacity: 0
+      }
+    }
+
+    #kb.up #bf {
+      top: 14px
+    }
+
+    #kb.up #rd,
+    #kb.up .kr,
+    #kb.up #win {
+      opacity: 0
+    }
+
+    #ln {
+      position: absolute;
+      left: 0;
+      top: 0;
+      pointer-events: none;
+      overflow: visible
+    }
+
+    .lnk {
+      stroke: var(--ink);
+      stroke-width: 1.5;
+      fill: none;
+      stroke-dasharray: var(--len);
+      stroke-dashoffset: var(--len);
+      animation: draw .3s ease-out forwards, gone .4s .45s forwards
+    }
+
+    @keyframes draw {
+      to {
+        stroke-dashoffset: 0
+      }
+    }
+
+    @keyframes gone {
+      to {
+        opacity: 0
+      }
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+
+      .layer,
+      .m,
+      .f,
+      #L4 .c,
+      .seg,
+      .xp,
+      .rd {
+        transition: none !important
+      }
+    }
+  </style>
 </head>
+
 <body>
-<div class="reveal"><div class="slides">
-<section id="s1"><div class="col">
-  <div id="top"><h2 id="cap"></h2></div>
-  <svg id="sc" viewBox="0 0 360 430" aria-hidden="true">
-    <defs>
-      <radialGradient id="gw" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#cdeeff"/><stop offset=".55" stop-color="#4FB3D9"/><stop offset="1" stop-color="#1d5f86"/></radialGradient>
-      <g id="chrom">
-        <path d="M-42-138L42 138M42-138L-42 138" stroke="currentColor" stroke-width="36" stroke-linecap="round" fill="none"/>
-        <path d="M-42-138L42 138M42-138L-42 138" stroke="#0005" stroke-width="36" stroke-dasharray="5 21" fill="none"/>
-      </g>
-    </defs>
-    <g id="L4"></g>
-    <g id="L0" class="layer">
-      <path d="M180 22C180 22 70 150 70 250a110 110 0 0 0 220 0C290 150 180 22 180 22Z" fill="url(#gw)"/>
-      <ellipse cx="122" cy="262" rx="12" ry="34" fill="#fff" opacity=".28" transform="rotate(18 122 262)"/>
-      <g id="cells"></g>
-    </g>
-    <g id="L1" class="layer"></g>
-    <g id="LX" class="layer"></g>
-  </svg>
-  <div id="dots"></div>
-  <div class="steps"><span class="fragment"></span><span class="fragment"></span><span class="fragment"></span><span class="fragment"></span><span class="fragment"></span><span class="fragment"></span></div>
-</div></section>
-<section id="s2"><div class="col">
-  <div id="top2"><h2 id="cap2"></h2></div>
-  <div id="kb">
-    <div id="rd" class="seq"></div><div id="win" class="win"></div>
-    <div id="krs"></div>
-    <div id="bf"><p id="bfl">Bloom filter: 32 cells</p><div id="bits"></div></div>
-    <div id="mks"></div><div id="qd" class="seq"></div><div id="qwin" class="win"></div>
-    <svg id="ln" width="360" height="470"></svg>
+  <div class="reveal">
+    <div class="slides">
+      <section id="s1">
+        <div class="col">
+          <div id="top">
+            <h2 id="cap"></h2>
+          </div>
+          <svg id="sc" viewBox="0 0 360 430" aria-hidden="true">
+            <defs>
+              <radialGradient id="gw" cx=".4" cy=".35" r=".8">
+                <stop offset="0" stop-color="#cdeeff" />
+                <stop offset=".55" stop-color="#4FB3D9" />
+                <stop offset="1" stop-color="#1d5f86" />
+              </radialGradient>
+              <g id="chrom">
+                <path d="M-42-138L42 138M42-138L-42 138" stroke="currentColor" stroke-width="36" stroke-linecap="round"
+                  fill="none" />
+                <path d="M-42-138L42 138M42-138L-42 138" stroke="#0005" stroke-width="36" stroke-dasharray="5 21"
+                  fill="none" />
+              </g>
+            </defs>
+            <g id="L4"></g>
+            <g id="L0" class="layer">
+              <path d="M180 22C180 22 70 150 70 250a110 110 0 0 0 220 0C290 150 180 22 180 22Z" fill="url(#gw)" />
+              <ellipse cx="122" cy="262" rx="12" ry="34" fill="#fff" opacity=".28" transform="rotate(18 122 262)" />
+              <g id="cells"></g>
+            </g>
+            <g id="L1" class="layer"></g>
+            <g id="LX" class="layer"></g>
+          </svg>
+          <div id="dots"></div>
+          <div class="steps"><span class="fragment"></span><span class="fragment"></span><span
+              class="fragment"></span><span class="fragment"></span><span class="fragment"></span><span
+              class="fragment"></span></div>
+        </div>
+      </section>
+      <section id="s2">
+        <div class="col">
+          <div id="top2">
+            <h2 id="cap2"></h2>
+          </div>
+          <div id="kb">
+            <div id="rd" class="seq"></div>
+            <div id="win" class="win"></div>
+            <div id="krs"></div>
+            <div id="bf">
+              <p id="bfl">Bloom filter: 32 cells</p>
+              <div id="bits"></div>
+            </div>
+            <div id="mks"></div>
+            <div id="qd" class="seq"></div>
+            <div id="qwin" class="win"></div>
+            <svg id="ln" width="360" height="470"></svg>
+          </div>
+          <div id="dots2" class="dotsrow"></div>
+          <div class="steps"><span class="fragment"></span><span class="fragment"></span><span
+              class="fragment"></span><span class="fragment"></span><span class="fragment"></span><span
+              class="fragment"></span></div>
+        </div>
+      </section>
+    </div>
   </div>
-  <div id="dots2" class="dotsrow"></div>
-  <div class="steps"><span class="fragment"></span><span class="fragment"></span><span class="fragment"></span><span class="fragment"></span><span class="fragment"></span><span class="fragment"></span></div>
-</div></section>
-</div></div>
 
-<script src="vendor/reveal.js"></script>
-<script>
-Reveal.initialize({width:400,height:700,margin:0.02,hash:false,controls:false,progress:false,transition:'slide',touch:true,center:false});
+  <script src="vendor/reveal.js"></script>
+  <script>
+    Reveal.initialize({ width: 400, height: 700, margin: 0.02, hash: false, controls: false, progress: false, transition: 'slide', touch: true, center: false });
 
-const NS='http://www.w3.org/2000/svg',$=id=>document.getElementById(id);
-let seed=23;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
-const el=(n,a={},p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+    const NS = 'http://www.w3.org/2000/svg', $ = id => document.getElementById(id);
+    let seed = 23; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 };
+    const el = (n, a = {}, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p && p.appendChild(e); return e };
 
-/* three cells of three different species, touching each other, each with two chromosomes */
-const Z0=12.43,R1=87;
-const CELLS=[{c:'#6FCF97',x:180,y:215-R1*1.1547},{c:'#B79CFF',x:180-R1,y:215+R1*.5774},{c:'#F2B134',x:180+R1,y:215+R1*.5774}];
+    /* three cells of three different species, touching each other, each with two chromosomes */
+    const Z0 = 12.43, R1 = 87;
+    const CELLS = [{ c: '#6FCF97', x: 180, y: 215 - R1 * 1.1547 }, { c: '#B79CFF', x: 180 - R1, y: 215 + R1 * .5774 }, { c: '#F2B134', x: 180 + R1, y: 215 + R1 * .5774 }];
 
-/* L0: a drop full of cells. The three at the center are the ones we zoom into; they look like their neighbors. */
-(function(){
-  const g=$('cells'),cell=(x,y,r,c)=>{
-    el('circle',{cx:x,cy:y,r,fill:c+'22',stroke:c,'stroke-width':1.1},g);
-    el('circle',{cx:x+(rnd()-.5)*r*.4,cy:y+(rnd()-.5)*r*.4,r:r*.26,fill:'#4FB3D9',opacity:.8},g)};
-  const inDrop=(x,y,m)=>y>=250?Math.hypot(x-180,y-250)<110-m:(y>32&&Math.abs(x-180)<(y-22)/228*110-m);
-  const put=[];
-  CELLS.forEach(k=>{const x=180+(k.x-180)/Z0,y=215+(k.y-215)/Z0,r=R1/Z0;cell(x,y,r,k.c);put.push({x,y,r})});
-  for(let t=0;t<900&&put.length<30;t++){
-    const r=5+rnd()*3.5,x=60+rnd()*240,y=30+rnd()*320;
-    if(!inDrop(x,y,r+5)||Math.hypot(x-180,y-215)<26||put.some(p=>Math.hypot(p.x-x,p.y-y)<p.r+r+4))continue;
-    put.push({x,y,r});cell(x,y,r,CELLS[Math.floor(rnd()*3)].c)}
-})();
+    /* L0: a drop full of cells. The three at the center are the ones we zoom into; they look like their neighbors. */
+    (function () {
+      const g = $('cells'), cell = (x, y, r, c) => {
+        el('circle', { cx: x, cy: y, r, fill: c + '22', stroke: c, 'stroke-width': 1.1 }, g);
+        el('circle', { cx: x + (rnd() - .5) * r * .4, cy: y + (rnd() - .5) * r * .4, r: r * .26, fill: '#4FB3D9', opacity: .8 }, g)
+      };
+      const inDrop = (x, y, m) => y >= 250 ? Math.hypot(x - 180, y - 250) < 110 - m : (y > 32 && Math.abs(x - 180) < (y - 22) / 228 * 110 - m);
+      const put = [];
+      CELLS.forEach(k => { const x = 180 + (k.x - 180) / Z0, y = 215 + (k.y - 215) / Z0, r = R1 / Z0; cell(x, y, r, k.c); put.push({ x, y, r }) });
+      for (let t = 0; t < 900 && put.length < 30; t++) {
+        const r = 5 + rnd() * 3.5, x = 60 + rnd() * 240, y = 30 + rnd() * 320;
+        if (!inDrop(x, y, r + 5) || Math.hypot(x - 180, y - 215) < 26 || put.some(p => Math.hypot(p.x - x, p.y - y) < p.r + r + 4)) continue;
+        put.push({ x, y, r }); cell(x, y, r, CELLS[Math.floor(rnd() * 3)].c)
+      }
+    })();
 
-/* L1: the three cells at large size */
-CELLS.forEach(k=>{
-  const g=$('L1');
-  el('circle',{cx:k.x,cy:k.y,r:R1,fill:k.c+'22',stroke:k.c,'stroke-width':3},g);
-  for(let i=0;i<7;i++){const a=rnd()*6.283,d=62+rnd()*18;el('circle',{cx:k.x+d*Math.cos(a),cy:k.y+d*Math.sin(a),r:2+rnd()*2,fill:k.c,opacity:.55},g)}
-});
+    /* L1: the three cells at large size */
+    CELLS.forEach(k => {
+      const g = $('L1');
+      el('circle', { cx: k.x, cy: k.y, r: R1, fill: k.c + '22', stroke: k.c, 'stroke-width': 3 }, g);
+      for (let i = 0; i < 7; i++) { const a = rnd() * 6.283, d = 62 + rnd() * 18; el('circle', { cx: k.x + d * Math.cos(a), cy: k.y + d * Math.sin(a), r: 2 + rnd() * 2, fill: k.c, opacity: .55 }, g) }
+    });
 
-/* DNA: 6 chromosomes (2 per cell), each with its own 18 letters, 3 copies each */
-const COL=['A','C','G','T'],N=18,W=150/N;
-const LX=$('LX'),L4=$('L4'),defs=document.querySelector('#sc defs');
-const rowY=(c,r)=>60+c*118+r*34;
-for(let j=0;j<6;j++){
-  const c=j>>1,k=j&1,cell=CELLS[c],col=cell.c,left=k?190:20,mid=left+75;
-  const G=Array.from({length:N},()=>COL[Math.floor(rnd()*4)]).join('');
-  /* the chromosome itself: lies down, then goes up to its row */
-  const m=el('g',{class:'m',style:`--x0:${(cell.x+(k?22:-22)).toFixed(1)}px;--y0:${(cell.y+(k?-4:4)).toFixed(1)}px;--x1:${mid}px;--y1:${rowY(c,0)}px;--k:${j}`},LX);
-  const f=el('g',{class:'f',style:`--a0:${k?12:-14}deg;--s0:.26`},m);
-  el('use',{href:'#chrom',style:`color:${col}`},f);
-  /* copies and pieces */
-  for(let r=0;r<3;r++){
-    const y=rowY(c,r),xf=`translate(${mid} ${y}) scale(.48 .22) rotate(90)`;
-    const row=el('g',{class:'row '+(r?'c':'o'),style:`--cy:${rowY(c,0)-y}px;--d:${r}`},L4);
-    if(r){const wh=el('g',{class:'whole'},row);el('use',{href:'#chrom',transform:xf,style:`color:${col}`},wh)}
-    const cuts=[4,8,12].map(v=>v+Math.floor(rnd()*3)-1);
-    const b=[0,...cuts.sort((p,q)=>p-q),N],n=b.length-1;
-    for(let i=0;i<n;i++){
-      const s0=b[i],e0=b[i+1],xa=i===0?left-8:left+s0*W,xb=i===n-1?left+158:left+e0*W,cx=(xa+xb)/2;
-      const id=`cp${j}_${r}_${i}`,cp=el('clipPath',{id},defs);el('rect',{x:xa,y:y-22,width:xb-xa,height:44},cp);
-      const jx=((i-(n-1)/2)*4+(rnd()-.5)*3).toFixed(1),jy=((rnd()-.5)*8).toFixed(1),jr=((rnd()-.5)*8).toFixed(1);
-      const g=el('g',{class:'seg','clip-path':`url(#${id})`,style:`--jx:${jx}px;--jy:${jy}px;--jr:${jr}deg;transform-origin:${cx}px ${y}px`},row);
-      const xp=el('g',{class:'xp'},g);el('use',{href:'#chrom',transform:xf,style:`color:${col}`},xp);
-      const t=el('text',{class:'rd'},g);
-      for(let q=s0;q<e0;q++){const ts=el('tspan',{class:G[q],x:(left+q*W+W/2).toFixed(1),y},t);ts.textContent=G[q]}
+    /* DNA: 6 chromosomes (2 per cell), each with its own 18 letters, 3 copies each */
+    const COL = ['A', 'C', 'G', 'T'], N = 18, W = 150 / N;
+    const LX = $('LX'), L4 = $('L4'), defs = document.querySelector('#sc defs');
+    const rowY = (c, r) => 60 + c * 118 + r * 34;
+    for (let j = 0; j < 6; j++) {
+      const c = j >> 1, k = j & 1, cell = CELLS[c], col = cell.c, left = k ? 190 : 20, mid = left + 75;
+      const G = Array.from({ length: N }, () => COL[Math.floor(rnd() * 4)]).join('');
+      /* the chromosome itself: lies down, then goes up to its row */
+      const m = el('g', { class: 'm', style: `--x0:${(cell.x + (k ? 22 : -22)).toFixed(1)}px;--y0:${(cell.y + (k ? -4 : 4)).toFixed(1)}px;--x1:${mid}px;--y1:${rowY(c, 0)}px;--k:${j}` }, LX);
+      const f = el('g', { class: 'f', style: `--a0:${k ? 12 : -14}deg;--s0:.26` }, m);
+      el('use', { href: '#chrom', style: `color:${col}` }, f);
+      /* copies and pieces */
+      for (let r = 0; r < 3; r++) {
+        const y = rowY(c, r), xf = `translate(${mid} ${y}) scale(.48 .22) rotate(90)`;
+        const row = el('g', { class: 'row ' + (r ? 'c' : 'o'), style: `--cy:${rowY(c, 0) - y}px;--d:${r}` }, L4);
+        if (r) { const wh = el('g', { class: 'whole' }, row); el('use', { href: '#chrom', transform: xf, style: `color:${col}` }, wh) }
+        const cuts = [4, 8, 12].map(v => v + Math.floor(rnd() * 3) - 1);
+        const b = [0, ...cuts.sort((p, q) => p - q), N], n = b.length - 1;
+        for (let i = 0; i < n; i++) {
+          const s0 = b[i], e0 = b[i + 1], xa = i === 0 ? left - 8 : left + s0 * W, xb = i === n - 1 ? left + 158 : left + e0 * W, cx = (xa + xb) / 2;
+          const id = `cp${j}_${r}_${i}`, cp = el('clipPath', { id }, defs); el('rect', { x: xa, y: y - 22, width: xb - xa, height: 44 }, cp);
+          const jx = ((i - (n - 1) / 2) * 4 + (rnd() - .5) * 3).toFixed(1), jy = ((rnd() - .5) * 8).toFixed(1), jr = ((rnd() - .5) * 8).toFixed(1);
+          const g = el('g', { class: 'seg', 'clip-path': `url(#${id})`, style: `--jx:${jx}px;--jy:${jy}px;--jr:${jr}deg;transform-origin:${cx}px ${y}px` }, row);
+          const xp = el('g', { class: 'xp' }, g); el('use', { href: '#chrom', transform: xf, style: `color:${col}` }, xp);
+          const t = el('text', { class: 'rd' }, g);
+          for (let q = s0; q < e0; q++) { const ts = el('tspan', { class: G[q], x: (left + q * W + W / 2).toFixed(1), y }, t); ts.textContent = G[q] }
+        }
+      }
     }
-  }
-}
 
-/* steps */
-const CAP=['This is a drop of water.','It is full of cells from many different species. Let\u2019s zoom in on three of them.','Each cell carries two chromosomes. Let\u2019s lay all six down.','To read them, we first copy every chromosome.','Then we break every copy at random places.','A sequencer reads each piece, letter by letter. These are reads.','Now, we want to know if it contains a specific DNA sequence'];
-const sc=$('sc'),cap=$('cap'),dots=$('dots');
-const layers=[['L0',0,1],['L1',1,2],['LX',1,99]].map(([id,s,e])=>({el:$(id),s,e}));
-dots.innerHTML=CAP.map(()=>'<i></i>').join('');
-function update(){
-  const step=$('s1').querySelectorAll('.fragment.visible').length;
-  layers.forEach(l=>l.el.setAttribute('class','layer '+(step<l.s?'before':step<l.e?'now':'after')));
-  for(let n=1;n<=6;n++)sc.classList.toggle('ge'+n,step>=n);
-  [...dots.children].forEach((d,i)=>d.classList.toggle('on',i===step));
-  cap.classList.remove('in');void cap.offsetWidth;
-  cap.textContent=CAP[step];cap.classList.toggle('title',step===6);cap.classList.add('in');
-}
-const in1=e=>e.fragment.closest('#s1');
-Reveal.on('ready',update);Reveal.on('fragmentshown',e=>in1(e)&&update());Reveal.on('fragmenthidden',e=>in1(e)&&update());
+    /* steps */
+    const CAP = ['Take a drop of water from the ocean.', 'It is full of cells from many different species! Let\u2019s zoom in on three of them.', 'Each cell carries DNA packed into chromosomes. Let\u2019s mix the cells and look at the chromosomes.', 'To read them, we first copy every chromosome.', 'Then we break every copy at random places.', 'A sequencer can then read each piece.', 'Now, how can we determine the cells conatined a specific DNA sequence?'];
+    const sc = $('sc'), cap = $('cap'), dots = $('dots');
+    const layers = [['L0', 0, 1], ['L1', 1, 2], ['LX', 1, 99]].map(([id, s, e]) => ({ el: $(id), s, e }));
+    dots.innerHTML = CAP.map(() => '<i></i>').join('');
+    function update() {
+      const step = $('s1').querySelectorAll('.fragment.visible').length;
+      layers.forEach(l => l.el.setAttribute('class', 'layer ' + (step < l.s ? 'before' : step < l.e ? 'now' : 'after')));
+      for (let n = 1; n <= 6; n++)sc.classList.toggle('ge' + n, step >= n);
+      [...dots.children].forEach((d, i) => d.classList.toggle('on', i === step));
+      cap.classList.remove('in'); void cap.offsetWidth;
+      cap.textContent = CAP[step]; cap.classList.toggle('title', step === 6); cap.classList.add('in');
+    }
+    const in1 = e => e.fragment.closest('#s1');
+    Reveal.on('ready', update); Reveal.on('fragmentshown', e => in1(e) && update()); Reveal.on('fragmenthidden', e => in1(e) && update());
 
-/* ---------- slide 2: k-mers, a Bloom filter, then a query ---------- */
-(function(){
-  const READ='CGTTAGCATGGCAT',QUERY='AGTCGAACCGTGAA',K=5,M=32,CW=24,RY=42,RS=26;
-  const kb=$('kb'),rd=$('rd'),qd=$('qd'),win=$('win'),qwin=$('qwin'),krs=$('krs'),bf=$('bf'),bitsEl=$('bits'),mks=$('mks'),ln=$('ln'),cap2=$('cap2'),dots2=$('dots2');
-  const letters=(t,anim)=>[...t].map((c,i)=>`<span class="${c}" style="animation-delay:${i*45}ms">${c}</span>`).join('');
-  const kmersOf=t=>{const r=[];for(let i=0;i+K<=t.length;i++)r.push(t.substr(i,K));return r};
-  const kmers=kmersOf(READ),qk=kmersOf(QUERY);
-  rd.innerHTML=letters(READ);qd.innerHTML=letters(QUERY);
-  /* k-mers laid out under the read, each shifted by its start position so letters stay aligned */
-  krs.innerHTML=kmers.map((k,i)=>`<div class="kr" style="left:${i*CW}px;top:${RY+i*RS}px">${[...k].map(c=>`<span class="${c}">${c}</span>`).join('')}</div>`).join('');
-  const rows=[...krs.children];
-  bitsEl.innerHTML=Array.from({length:M},()=>'<div class="cell">0</div>').join('');
-  const cells=[...bitsEl.children];
-  const mix=h=>{h^=h>>>16;h=Math.imul(h,0x85ebca6b);h^=h>>>13;h=Math.imul(h,0xc2b2ae35);h^=h>>>16;return h>>>0};
-  const fnv=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return mix(h)};
-  const hashes=k=>{const a=fnv(k)%M;let b=fnv(k+'#')%M;if(b===a)b=(b+1)%M;return[a,b]};
-  const filled=new Set();kmers.forEach(k=>hashes(k).forEach(c=>filled.add(c)));
-  const found=qk.map(k=>hashes(k).every(c=>filled.has(c)));
-  mks.innerHTML=qk.map((k,i)=>`<div class="mk ${found[i]?'ok':'no'}" style="left:${i*CW}px">${found[i]?'\u2713':'\u2717'}</div>`).join('');
-  const marks=[...mks.children];
-  const rel=e=>{let x=0,y=0;while(e&&e!==kb){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return{x,y}};
-  const CAP=['Here is a read.','Slide a window of k = 5 letters along it. Every stop gives a k-mer.','To store them in very little space, we use a Bloom filter. All its cells start at 0.','Insert the k-mers one by one. Each one switches two cells to 1.','Now we have a tiny index. Let\u2019s query it with another sequence.','For each k-mer, check its two cells. Both at 1: found. Otherwise: not found.','But none of these k-mers was ever inserted. Every \u201cfound\u201d is a false positive!'];
-  dots2.innerHTML=CAP.map(()=>'<i></i>').join('');
-  let timers=[];const at=(f,t)=>timers.push(setTimeout(f,t));
-  const clear=()=>{timers.forEach(clearTimeout);timers=[];ln.innerHTML='';rows.forEach(c=>c.classList.remove('on'));cells.forEach(c=>c.classList.remove('chk0','chk1'))};
-  const setBit=(c,v)=>{c.classList.toggle('one',v);c.textContent=v?'1':'0'};
-  function curve(x1,y1,x2,y2){
-    const l=document.createElementNS(NS,'path'),d=Math.abs(y2-y1)*.45;
-    l.setAttribute('d',`M${x1} ${y1}C${x1} ${y1+Math.sign(y2-y1)*d} ${x2} ${y2-Math.sign(y2-y1)*d} ${x2} ${y2}`);
-    l.setAttribute('class','lnk');l.style.setProperty('--len',Math.hypot(x2-x1,y2-y1)*1.25+20);ln.appendChild(l);
-    setTimeout(()=>l.remove(),1000);
-  }
-  /* from a k-mer row (going down) or from the query window (going up) to a cell */
-  const down=(row,cell)=>{const a=rel(row),b=rel(cell);curve(a.x+row.offsetWidth/2,a.y+row.offsetHeight,b.x+cell.offsetWidth/2,b.y)};
-  const up=(x,y,cell)=>{const b=rel(cell);curve(x,y,b.x+cell.offsetWidth/2,b.y+cell.offsetHeight)};
-  function render(){
-    const s=$('s2').querySelectorAll('.fragment.visible').length;
-    clear();
-    kb.classList.toggle('up',s>=4);
-    bf.classList.toggle('show',s>=2);
-    rows.forEach(c=>c.classList.toggle('show',s>=2));
-    win.classList.remove('on');qwin.classList.remove('on');
-    cells.forEach(c=>setBit(c,s>=4&&filled.has(cells.indexOf(c))));
-    qd.classList.toggle('show',s>=4);
-    marks.forEach((m,i)=>{m.classList.toggle('show',s>=6);m.classList.toggle('pulse',s>=6)});
-    if(s===1){
-      rows.forEach(c=>c.classList.remove('show'));
-      win.style.transition='none';win.style.left='-2px';void win.offsetWidth;win.style.transition='';
-      at(()=>win.classList.add('on'),100);
-      kmers.forEach((k,i)=>at(()=>{win.style.left=(i*CW-2)+'px';rows[i].classList.add('show')},500+i*450));
-      at(()=>win.classList.remove('on'),500+kmers.length*450+200);
-    }
-    if(s===3){
-      kmers.forEach((k,i)=>{const t=600+i*750,h=hashes(k);
-        at(()=>{rows[i].classList.add('on');h.forEach(j=>down(rows[i],cells[j]))},t);
-        at(()=>h.forEach(j=>setBit(cells[j],true)),t+380);
-        at(()=>rows[i].classList.remove('on'),t+700);
-      });
-    }
-    if(s===5){
-      qwin.style.transition='none';qwin.style.left='-2px';void qwin.offsetWidth;qwin.style.transition='';
-      at(()=>qwin.classList.add('on'),200);
-      qk.forEach((k,i)=>{const t=800+i*850,h=hashes(k);
-        at(()=>{qwin.style.left=(i*CW-2)+'px'},t);
-        at(()=>h.forEach(j=>up(i*CW+K*CW/2,428,cells[j])),t+350);
-        at(()=>{h.forEach(j=>cells[j].classList.add(filled.has(j)?'chk1':'chk0'))},t+650);
-        at(()=>{marks[i].classList.add('show')},t+800);
-        at(()=>h.forEach(j=>cells[j].classList.remove('chk0','chk1')),t+1150);
-      });
-      at(()=>qwin.classList.remove('on'),800+qk.length*850+300);
-    }
-    cap2.classList.remove('in');void cap2.offsetWidth;cap2.textContent=CAP[s];cap2.classList.add('in');
-    [...dots2.children].forEach((d,i)=>d.classList.toggle('on',i===s));
-  }
-  const in2=e=>e.fragment.closest('#s2');
-  Reveal.on('ready',render);
-  Reveal.on('fragmentshown',e=>in2(e)&&render());Reveal.on('fragmenthidden',e=>in2(e)&&render());
-  Reveal.on('slidechanged',()=>setTimeout(render,60));
-})();
-document.querySelector('.reveal').addEventListener('click',e=>{e.clientX<innerWidth/3?Reveal.prev():Reveal.next()});
-</script>
+    /* ---------- slide 2: k-mers, a Bloom filter, then a query ---------- */
+    (function () {
+      const READ = 'CGTTAGCATGGCAT', QUERY = 'AGTCGAACCGTGAA', K = 5, M = 32, CW = 24, RY = 42, RS = 26;
+      const kb = $('kb'), rd = $('rd'), qd = $('qd'), win = $('win'), qwin = $('qwin'), krs = $('krs'), bf = $('bf'), bitsEl = $('bits'), mks = $('mks'), ln = $('ln'), cap2 = $('cap2'), dots2 = $('dots2');
+      const letters = (t, anim) => [...t].map((c, i) => `<span class="${c}" style="animation-delay:${i * 45}ms">${c}</span>`).join('');
+      const kmersOf = t => { const r = []; for (let i = 0; i + K <= t.length; i++)r.push(t.substr(i, K)); return r };
+      const kmers = kmersOf(READ), qk = kmersOf(QUERY);
+      rd.innerHTML = letters(READ); qd.innerHTML = letters(QUERY);
+      /* k-mers laid out under the read, each shifted by its start position so letters stay aligned */
+      krs.innerHTML = kmers.map((k, i) => `<div class="kr" style="left:${i * CW}px;top:${RY + i * RS}px">${[...k].map(c => `<span class="${c}">${c}</span>`).join('')}</div>`).join('');
+      const rows = [...krs.children];
+      bitsEl.innerHTML = Array.from({ length: M }, () => '<div class="cell">0</div>').join('');
+      const cells = [...bitsEl.children];
+      const mix = h => { h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return h >>> 0 };
+      const fnv = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0 } return mix(h) };
+      const hashes = k => { const a = fnv(k) % M; let b = fnv(k + '#') % M; if (b === a) b = (b + 1) % M; return [a, b] };
+      const filled = new Set(); kmers.forEach(k => hashes(k).forEach(c => filled.add(c)));
+      const found = qk.map(k => hashes(k).every(c => filled.has(c)));
+      mks.innerHTML = qk.map((k, i) => `<div class="mk ${found[i] ? 'ok' : 'no'}" style="left:${i * CW}px">${found[i] ? '\u2713' : '\u2717'}</div>`).join('');
+      const marks = [...mks.children];
+      const rel = e => { let x = 0, y = 0; while (e && e !== kb) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent } return { x, y } };
+      const CAP = ['Here is a read.', 'Slide a window of k = 5 letters along it. Every stop gives a k-mer.', 'To store them in very little space, we use a Bloom filter. All its cells start at 0.', 'Insert the k-mers one by one. Each one switches two cells to 1.', 'Now we have a tiny index. Let\u2019s query it with another sequence.', 'For each k-mer, check its two cells. Both at 1: found. Otherwise: not found.', 'But none of these k-mers was ever inserted. Every \u201cfound\u201d is a false positive!'];
+      dots2.innerHTML = CAP.map(() => '<i></i>').join('');
+      let timers = []; const at = (f, t) => timers.push(setTimeout(f, t));
+      const clear = () => { timers.forEach(clearTimeout); timers = []; ln.innerHTML = ''; rows.forEach(c => c.classList.remove('on')); cells.forEach(c => c.classList.remove('chk0', 'chk1')) };
+      const setBit = (c, v) => { c.classList.toggle('one', v); c.textContent = v ? '1' : '0' };
+      function curve(x1, y1, x2, y2) {
+        const l = document.createElementNS(NS, 'path'), d = Math.abs(y2 - y1) * .45;
+        l.setAttribute('d', `M${x1} ${y1}C${x1} ${y1 + Math.sign(y2 - y1) * d} ${x2} ${y2 - Math.sign(y2 - y1) * d} ${x2} ${y2}`);
+        l.setAttribute('class', 'lnk'); l.style.setProperty('--len', Math.hypot(x2 - x1, y2 - y1) * 1.25 + 20); ln.appendChild(l);
+        setTimeout(() => l.remove(), 1000);
+      }
+      /* from a k-mer row (going down) or from the query window (going up) to a cell */
+      const down = (row, cell) => { const a = rel(row), b = rel(cell); curve(a.x + row.offsetWidth / 2, a.y + row.offsetHeight, b.x + cell.offsetWidth / 2, b.y) };
+      const up = (x, y, cell) => { const b = rel(cell); curve(x, y, b.x + cell.offsetWidth / 2, b.y + cell.offsetHeight) };
+      function render() {
+        const s = $('s2').querySelectorAll('.fragment.visible').length;
+        clear();
+        kb.classList.toggle('up', s >= 4);
+        bf.classList.toggle('show', s >= 2);
+        rows.forEach(c => c.classList.toggle('show', s >= 2));
+        win.classList.remove('on'); qwin.classList.remove('on');
+        cells.forEach(c => setBit(c, s >= 4 && filled.has(cells.indexOf(c))));
+        qd.classList.toggle('show', s >= 4);
+        marks.forEach((m, i) => { m.classList.toggle('show', s >= 6); m.classList.toggle('pulse', s >= 6) });
+        if (s === 1) {
+          rows.forEach(c => c.classList.remove('show'));
+          win.style.transition = 'none'; win.style.left = '-2px'; void win.offsetWidth; win.style.transition = '';
+          at(() => win.classList.add('on'), 100);
+          kmers.forEach((k, i) => at(() => { win.style.left = (i * CW - 2) + 'px'; rows[i].classList.add('show') }, 500 + i * 450));
+          at(() => win.classList.remove('on'), 500 + kmers.length * 450 + 200);
+        }
+        if (s === 3) {
+          kmers.forEach((k, i) => {
+            const t = 600 + i * 750, h = hashes(k);
+            at(() => { rows[i].classList.add('on'); h.forEach(j => down(rows[i], cells[j])) }, t);
+            at(() => h.forEach(j => setBit(cells[j], true)), t + 380);
+            at(() => rows[i].classList.remove('on'), t + 700);
+          });
+        }
+        if (s === 5) {
+          qwin.style.transition = 'none'; qwin.style.left = '-2px'; void qwin.offsetWidth; qwin.style.transition = '';
+          at(() => qwin.classList.add('on'), 200);
+          qk.forEach((k, i) => {
+            const t = 800 + i * 850, h = hashes(k);
+            at(() => { qwin.style.left = (i * CW - 2) + 'px' }, t);
+            at(() => h.forEach(j => up(i * CW + K * CW / 2, 428, cells[j])), t + 350);
+            at(() => { h.forEach(j => cells[j].classList.add(filled.has(j) ? 'chk1' : 'chk0')) }, t + 650);
+            at(() => { marks[i].classList.add('show') }, t + 800);
+            at(() => h.forEach(j => cells[j].classList.remove('chk0', 'chk1')), t + 1150);
+          });
+          at(() => qwin.classList.remove('on'), 800 + qk.length * 850 + 300);
+        }
+        cap2.classList.remove('in'); void cap2.offsetWidth; cap2.textContent = CAP[s]; cap2.classList.add('in');
+        [...dots2.children].forEach((d, i) => d.classList.toggle('on', i === s));
+      }
+      const in2 = e => e.fragment.closest('#s2');
+      Reveal.on('ready', render);
+      Reveal.on('fragmentshown', e => in2(e) && render()); Reveal.on('fragmenthidden', e => in2(e) && render());
+      Reveal.on('slidechanged', () => setTimeout(render, 60));
+    })();
+    document.querySelector('.reveal').addEventListener('click', e => { e.clientX < innerWidth / 3 ? Reveal.prev() : Reveal.next() });
+  </script>
 </body>
+
 </html>
