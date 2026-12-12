@@ -48,7 +48,9 @@ jobs:
         env:
           JEKYLL_ENV: production
       - name: Copy standalone pages into the built site
-        run: cp -r _standalone/. _site/
+        run: |
+          cp -r _standalone/. _site/
+          find _site -path '*hey_I_just_met_you*' | head -20
       - name: Upload artifact
         # Automatically uploads an artifact from the './_site' directory by default
         uses: actions/upload-pages-artifact@v3
