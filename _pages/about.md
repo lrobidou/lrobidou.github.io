@@ -8,15 +8,13 @@ redirect_from:
   - /about.html
 ---
 
-I am a French CNRS engineer working in:
-- the SSFA team, at [I2BC](https://www.i2bc.paris-saclay.fr/) in Gif-sur-Yvette
-- the [Bonsai](https://www.cristal.univ-lille.fr/bonsai/) team in Lille
+I am a French CNRS engineer working at [Université de Lille](https://www.univ-lille.fr/), in the [Bonsai](https://www.cristal.univ-lille.fr/bonsai/) team.
 
 (if I just happened to  meet you at a bar, [here is what I do in 5 minutes](/hey_I_just_met_you/).)
 
 Prior to that, I completed my Ph.D. at [Inria](https://www.inria.fr/en), in [Rennes](https://www.inria.fr/en/inria-centre-rennes-university) University, within the [GenScale](https://team.inria.fr/genscale/) team under the supervision of [Pierre Peterlongo](https://people.rennes.inria.fr/Pierre.Peterlongo/).
 
-I also held a postdoctoral position in the [Genome Informatics](https://gi.cebitec.uni-bielefeld.de/) at Bielefeld University.
+I then held a postdoctoral position in the [Genome Informatics](https://gi.cebitec.uni-bielefeld.de/) at Bielefeld University, and a position in the SSFA team at [I2BC](https://www.i2bc.paris-saclay.fr/) in Gif-sur-Yvette.
 
 Research topics
 ======
